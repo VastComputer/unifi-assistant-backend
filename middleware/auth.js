@@ -26,11 +26,15 @@ async function checkLimit(req, res, next) {
   const plan = PLANS[req.userPlan] || PLANS.free;
   if (plan.dailyLimit === Infinity) return next();
 
-  const { rows } = await pool.query(
+  await pool.query(
     `INSERT INTO usage_log (user_id, date, question_count)
      VALUES ($1, CURRENT_DATE, 0)
-     ON CONFLICT (user_id, date) DO NOTHING;
-     SELECT question_count FROM usage_log WHERE user_id = $1 AND date = CURRENT_DATE`,
+     ON CONFLICT (user_id, date) DO NOTHING`,
+    [req.userId]
+  );
+
+  const { rows } = await pool.query(
+    `SELECT question_count FROM usage_log WHERE user_id = $1 AND date = CURRENT_DATE`,
     [req.userId]
   );
 
